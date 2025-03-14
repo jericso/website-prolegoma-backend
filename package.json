@@ -3,13 +3,17 @@
   "version": "0.1.0",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "deploy-local": "rm -rf /opt/localhost:3003/* && cp -r ./* /opt/localhost:3003",
+    "deploy-dev": "ssh jericso@dev.prolegoma.com \"rm -rf /opt/dev.prolegoma.com:3003/*\" && scp -r ./* jericso@dev.prolegoma.com:/opt/dev.prolegoma.com:3003"
   },
   "author": "Jason Ericson",
   "license": "ISC",
   "description": "",
   "dependencies": {
     "axios": "^1.8.3",
-    "express": "^4.21.2"
+    "express": "^4.21.2",
+    "morgan": "^1.10.0"
   }
 }
