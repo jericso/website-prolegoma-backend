@@ -37,8 +37,8 @@ app.get('/', (request, response) => {
 });
 
 app.get('/api/countries', (request, response) => {
-  const firstIndex = Math.floor(Math.random() * 229);
-  const countriesSlice = countries.slice(firstIndex, firstIndex + 21);
+  const firstIndex = Math.floor(Math.random() * 222);
+  const countriesSlice = countries.slice(firstIndex, firstIndex + 28);
 
   response.json(countriesSlice);
 });
