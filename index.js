@@ -3,7 +3,7 @@ const express = require('express');
 const axios = require('axios');
 const morgan = require('morgan');
 const app = express();
-const port = config.web.port;
+const port = process.env.PROLEGOMA_BACKEND_PORT;
 
 app.use(express.json());
 app.use(morgan('tiny'));
