@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const ContactMessage = require('./models/contact-message');
 const axios = require('axios');
 const morgan = require('morgan');
 const app = express();
@@ -64,6 +65,41 @@ app.get('/api/countries', (request, response) => {
 
   response.json(countriesSlice);
 });
+
+app.post('/api/contact-messages', (request, response, next) => {
+  const body = request.body;
+
+  if (!body.name || !body.email || !body.message) {
+    return response.status(400).json({ error: 'Missing required fields' });
+  }
+
+  const contactMessage = new ContactMessage({
+    name: body.name,
+    // Store a blank number as absent so the optional field skips validation.
+    number: body.number?.trim() || undefined,
+    email: body.email,
+    message: body.message,
+  });
+
+  contactMessage
+    .save()
+    .then((savedContactMessage) => {
+      response.json(savedContactMessage);
+    })
+    .catch((error) => next(error));
+});
+
+const errorHandler = (error, request, response, next) => {
+  console.error(error.message);
+
+  if (error.name === 'ValidationError') {
+    return response.status(400).json({ error: error.message });
+  }
+
+  next(error);
+};
+
+app.use(errorHandler);
 
 app.listen(port, () => {
   console.log(`Server running on port ${port}`);
