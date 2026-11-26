@@ -10,20 +10,39 @@ app.use(morgan('tiny'));
 
 let countries = null;
 
-const initializeCountries = () => {
-  const countriesUrl = 'https://studies.cs.helsinki.fi/restcountries/api/all';
+const initializeCountries = async () => {
+  const countriesUrl = 'https://api.restcountries.com/countries/v5';
+  const headers = {
+    Authorization: `Bearer ${process.env.RESTCOUNTRIES_API_KEY}`,
+  };
+  const limit = 100; // max objects per request on the current plan
 
-  const request = axios
-    .get(countriesUrl)
-    .then((response) => {
-      console.log(`Total countries fetched: ${response.data.length}`);
-      countries = response.data;
-      return true;
-    })
-    .catch((error) => {
-      console.error('Error fetching data', error);
-      return false;
-    });
+  try {
+    const all = [];
+    let offset = 0;
+    let more = true;
+
+    while (more) {
+      const response = await axios.get(countriesUrl, {
+        headers,
+        params: { limit, offset },
+      });
+      const { objects, meta } = response.data.data;
+      all.push(...objects);
+      more = meta.more;
+      offset += limit;
+    }
+
+    // Only serve countries that have a flag image, so the UI shows a full set.
+    countries = all.filter((country) => country.flag?.url_svg);
+    console.log(
+      `Total countries fetched: ${all.length}, with flags: ${countries.length}`
+    );
+    return true;
+  } catch (error) {
+    console.error('Error fetching data', error.response?.data ?? error);
+    return false;
+  }
 };
 
 initializeCountries();
@@ -37,8 +56,11 @@ app.get('/', (request, response) => {
 });
 
 app.get('/api/countries', (request, response) => {
-  const firstIndex = Math.floor(Math.random() * 215);
-  const countriesSlice = countries.slice(firstIndex, firstIndex + 35);
+  const sliceSize = 35;
+  const firstIndex = Math.floor(
+    Math.random() * (countries.length - sliceSize + 1)
+  );
+  const countriesSlice = countries.slice(firstIndex, firstIndex + sliceSize);
 
   response.json(countriesSlice);
 });
