@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const ContactMessage = require('./models/contact-message');
+const ClipRequest = require('./models/clip-requests');
 const axios = require('axios');
 const morgan = require('morgan');
 const app = express();
@@ -85,6 +86,44 @@ app.post('/api/contact-messages', (request, response, next) => {
     .save()
     .then((savedContactMessage) => {
       response.json(savedContactMessage);
+    })
+    .catch((error) => next(error));
+});
+
+const CLIP_LENGTH_MINUTES = 10;
+const CLIP_WINDOW_HOURS = 24;
+
+app.post('/api/clip-requests', (request, response, next) => {
+  const body = request.body;
+
+  if (!body.email || !body.startTime) {
+    return response.status(400).json({ error: 'Missing required fields' });
+  }
+
+  // The clip (start + 10 minutes) must be fully recorded and within the
+  // previous 24 hours. The frontend checks this too, but the API is public.
+  const start = new Date(body.startTime);
+  if (Number.isNaN(start.getTime())) {
+    return response.status(400).json({ error: 'Invalid start time' });
+  }
+  const now = Date.now();
+  const earliest = now - CLIP_WINDOW_HOURS * 60 * 60 * 1000;
+  const latest = now - CLIP_LENGTH_MINUTES * 60 * 1000;
+  if (start.getTime() < earliest || start.getTime() > latest) {
+    return response.status(400).json({
+      error: `Start time must be between ${CLIP_WINDOW_HOURS} hours and ${CLIP_LENGTH_MINUTES} minutes ago`,
+    });
+  }
+
+  const clipRequest = new ClipRequest({
+    email: body.email,
+    startTime: start,
+  });
+
+  clipRequest
+    .save()
+    .then((savedClipRequest) => {
+      response.json(savedClipRequest);
     })
     .catch((error) => next(error));
 });

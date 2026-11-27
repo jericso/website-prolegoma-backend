@@ -4,15 +4,20 @@ mongoose.set('strictQuery', false);
 
 const url = process.env.CONTACTMESSAGES_MONGODB_URI;
 
-console.log('connecting to', url);
-mongoose
-  .connect(url)
+// Mask the password so credentials don't end up in the server logs.
+const redactedUrl = url?.replace(/\/\/([^:/@]+):[^@]*@/, '//$1:****@');
+console.log('connecting to', redactedUrl);
+// Each model gets its own connection because they live in different
+// databases; mongoose.connect() only supports one shared connection.
+const connection = mongoose.createConnection(url);
 
+connection
+  .asPromise()
   .then(() => {
-    console.log('connected to MongoDB');
+    console.log('connected to MongoDB (contactUs)');
   })
   .catch((error) => {
-    console.log('error connecting to MongoDB:', error.message);
+    console.log('error connecting to MongoDB (contactUs):', error.message);
   });
 
 const contactMessageSchema = new mongoose.Schema({
@@ -60,4 +65,4 @@ contactMessageSchema.set('toJSON', {
   },
 });
 
-module.exports = mongoose.model('ContactMessage', contactMessageSchema);
+module.exports = connection.model('ContactMessage', contactMessageSchema);
