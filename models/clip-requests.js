@@ -22,26 +22,21 @@ connection
 
 const clipRequestSchema = new mongoose.Schema(
   {
-    email: {
+    ip: {
       type: String,
-      trim: true,
-      lowercase: true,
-      maxLength: 254,
-      required: [true, 'Email required'],
-      validate: {
-        validator: function (v) {
-          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-        },
-        message: (props) => `${props.value} is not a valid email`,
-      },
+      required: true,
+    },
+    camera: {
+      type: String,
+      required: true,
     },
     startTime: {
       type: Date,
       required: true,
     },
-    isFulfilled: {
-      type: Boolean,
-      default: false,
+    durationSeconds: {
+      type: Number,
+      required: true,
     },
   },
   {
