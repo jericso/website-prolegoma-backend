@@ -32,6 +32,7 @@ const initializeCountries = async () => {
       const response = await axios.get(countriesUrl, {
         headers,
         params: { limit, offset },
+        timeout: 15000,
       });
       const { objects, meta } = response.data.data;
       all.push(...objects);
@@ -51,7 +52,14 @@ const initializeCountries = async () => {
   }
 };
 
-initializeCountries();
+// Retry until the countries load, waiting longer each time (5s up to 5min).
+const loadCountries = async (delay = 5000) => {
+  if (await initializeCountries()) return;
+  console.log(`Retrying countries in ${delay / 1000}s`);
+  setTimeout(() => loadCountries(Math.min(delay * 2, 300000)), delay);
+};
+
+loadCountries();
 
 app.get('/', (request, response) => {
   response.send(
@@ -62,6 +70,10 @@ app.get('/', (request, response) => {
 });
 
 app.get('/api/countries', (request, response) => {
+  if (!countries) {
+    return response.status(503).json({ error: 'Countries are not loaded yet' });
+  }
+
   const sliceSize = 35;
   const firstIndex = Math.floor(
     Math.random() * (countries.length - sliceSize + 1)
